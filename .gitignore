@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 *.jsonl
+!examples/usage.jsonl
 .env*
 .venv/
 .ruff_cache/

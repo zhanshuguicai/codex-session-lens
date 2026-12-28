@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>用量总览 · Codex Session Lens</title>
     <link rel="stylesheet" href="/usage.css" />
+    <script defer src="/prices.js"></script>
     <script defer src="/usage.js"></script>
   </head>
   <body>
@@ -24,7 +25,8 @@
           </p>
         </div>
         <div class="actions">
-          <button id="export" disabled>导出统计 CSV</button
+          <button id="editRates">单价设置</button
+          ><button id="export" disabled>导出统计 CSV</button
           ><button id="refresh">刷新 ↻</button>
         </div>
       </div>
@@ -39,7 +41,9 @@
           <input type="date" aria-label="开始日期" id="start" /><span>至</span
           ><input type="date" aria-label="结束日期" id="end" />
         </div>
-        <select id="scope" aria-label="会话范围">
+        <select id="harness" aria-label="数据来源">
+          <option value="">所有来源</option></select
+        ><select id="scope" aria-label="会话范围">
           <option value="all">全部会话</option>
           <option value="active">活动会话</option>
           <option value="archived">已归档</option>
@@ -50,6 +54,17 @@
         Demo.cmd 体验合成数据。
       </div>
       <div id="cards"></div>
+      <section id="spend">
+        <div class="line">
+          <h2>API 等值估算 <small>USD · 标准文本价</small></h2>
+          <strong id="costTotal"></strong>
+        </div>
+        <p id="coverage"></p>
+        <details>
+          <summary>按来源与模型查看单价、用量及金额</summary>
+          <div id="costList"></div>
+        </details>
+      </section>
       <div id="highlight" hidden></div>
       <section class="heat">
         <div class="line">
@@ -62,7 +77,8 @@
         <span id="meanHint">均值按每次计量计算</span
         ><label
           >排行方式　<select id="ranking" aria-label="排行方式">
-            <option value="default">日期与总量</option>
+            <option value="cost">金额 ↓</option>
+            <option value="default" selected>日期与总量</option>
             <option value="avg">均值 ↓</option>
             <option value="low">均值 ↑</option>
           </select></label
@@ -101,9 +117,10 @@
         <div class="line criteria">
           <p id="filter"></p>
           <select id="sort" aria-label="请求排序">
-            <option value="time">最近记录</option>
+            <option value="time" selected>最近记录</option>
             <option value="avg">均值从高到低</option>
             <option value="low">均值从低到高</option>
+            <option value="cost">估价最高</option>
             <option value="peak">单次用量最高</option>
             <option value="total">当日轮次总量最高</option>
             <option value="miss">未缓存输入最多</option>
@@ -132,5 +149,31 @@
         </p>
       </details>
     </main>
+    <dialog id="rates">
+      <div class="line">
+        <h2>单价设置</h2>
+        <button id="closeRates">关闭</button>
+      </div>
+      <p>
+        美元 / 百万
+        token。按请求独立计价，含缓存的输入超过阈值时整笔用长价。OpenAI 写入按
+        30 分钟与 12 小时，Claude 按 5 分钟与 1 小时。价格快照 2026-12-28。
+      </p>
+      <label
+        >模型
+        <select id="rateModel"></select
+      ></label>
+      <small id="rateType"></small>
+      <form id="rateForm">
+        <div id="rateFields"></div>
+        <div class="line">
+          <button type="button" id="resetPrice">恢复默认</button
+          ><button type="submit">保存并重算</button>
+        </div>
+      </form>
+      <p>
+        自定义价格保存在当前浏览器和端口，仅影响本地估算。未定价记录单列。服务层级、订阅、税费、工具和历史调价未计入。
+      </p>
+    </dialog>
   </body>
 </html>

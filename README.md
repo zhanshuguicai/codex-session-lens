@@ -2,9 +2,15 @@
 
 在自己电脑上查看 Codex 每天用了多少 token，找出消耗最高的会话，点进具体请求核对输入、公开进度、工具与答复。支持活动和归档对话，界面为中文。
 
-[下载 Windows x64 便携包](https://github.com/zhanshuguicai/codex-session-lens/releases/download/v1.0.0/codex-session-lens-1.0.0-windows-x64.zip) · [所有发行文件与校验值](https://github.com/zhanshuguicai/codex-session-lens/releases) · [给 Agent 的启动说明](AGENTS.md)
+[下载 Windows x64 便携包](https://github.com/zhanshuguicai/codex-session-lens/releases/download/v1.1.0/codex-session-lens-1.1.0-windows-x64.zip) · [所有发行文件与校验值](https://github.com/zhanshuguicai/codex-session-lens/releases) · [给 Agent 的启动说明](AGENTS.md)
 
 ![用量日历与会话排名，合成数据](docs/dashboard.png)
+
+## 1.1 新增
+
+- 单价设置、按模型和来源分项的 API 等值估算、日期及会话金额排行、逐次估价和 CSV 金额列。可在本地覆盖单价，未定价用量单独标记。
+- 可选 Claude Code 计量适配和通用 JSONL。Windows 上使用 Multi.cmd 或在命令行附加 --claude。其他工具可按[计价与数据接口](PRICING.md)生成计量文件。默认 Start.cmd 仍只读 Codex。
+- 对话正文与过程视图只向 Codex 开放。图中使用合成记录。
 
 ## 打开方式
 
@@ -44,4 +50,4 @@ python -B -X utf8 server.py --home "/path/to/.codex"
 
 ## 测试与打包
 
-在源码目录运行 `python -B -X utf8 -m unittest`。测试只用临时合成数据。运行 `python package_release.py` 在 dist 生成两种 ZIP 与 SHA256SUMS.txt。首次构建会从 Python 官方站点下载固定版本的嵌入式运行时，校验 SHA-256 后打包。详见 [第三方说明](THIRD_PARTY.md)。Windows 启动包未做发行者代码签名。此项目独立维护，与 OpenAI 无官方隶属关系。
+在源码目录运行 `python -B -X utf8 -m unittest`。测试只用临时合成数据。Node.js 可用时另跑 `node test_prices.js`。运行 `python package_release.py` 在 dist 生成两种 ZIP 与 SHA256SUMS.txt。首次构建会从 Python 官方站点下载固定版本的嵌入式运行时，校验 SHA-256 后打包。详见 [第三方说明](THIRD_PARTY.md)。Windows 启动包未做发行者代码签名。此项目独立维护，与 OpenAI 无官方隶属关系。

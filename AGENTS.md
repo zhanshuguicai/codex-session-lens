@@ -7,6 +7,10 @@
 3. 用宿主支持的长时间进程运行，保留进程句柄。读取控制台输出的本机网址，只请求该网址的 /usage 页面，核对 HTTP 200 和页面标题 Codex Session Lens。验证时无需输出本机对话或请求数据。将实际网址和停止方法交给用户，支持时直接打开该页面。
 4. 仅监听本机回环地址。保护本机对话、密钥、请求头与临时数据。无需联网、调用模型、修改 Codex 配置、创建会话或上传记录。缺少 Python 时推荐 Windows x64 便携版或由用户指定合适的运行环境。
 
+## Optional usage adapters
+
+By default show Codex only. When the user requests Claude Code usage, append --claude or --claude <projects-directory>. Use --events <usage.jsonl> for normalized third-party usage. See PRICING.md for fields and price assumptions. Keep real logs, exports, custom prices and credentials outside the repository. Estimated API value is not a subscription bill.
+
 ## Development
 
 - Use synthetic fixtures for tests, screenshots and debugging. Run `python -B -X utf8 -m unittest` from this directory. When Node is available, check `node --check app.js` and `node --check usage.js`.

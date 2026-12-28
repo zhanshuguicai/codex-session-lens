@@ -58,8 +58,8 @@ class App(unittest.TestCase):
         t = json.loads(self.req("/api/thread" + q))
         det = json.loads(self.req("/api/detail" + q))
         self.assertEqual(det["messages"][0]["text"], t["turn"]["q"])
-        self.assertEqual(row["peak"], max(a[-1] for a in det["events"]))
-        self.assertEqual(row["a"][4], sum(a[-1] for a in det["events"]))
+        self.assertEqual(row["peak"], max(a[5] for a in det["events"]))
+        self.assertEqual(row["a"][4], sum(a[5] for a in det["events"]))
 
     def test_access(self):
         for path, h, status in [

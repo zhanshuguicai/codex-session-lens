@@ -76,7 +76,20 @@ const mean = (total, n) =>
 function rank(key, vals, total, active, callback, items) {
   const counts = new Map(),
     order = $("ranking").value,
-    avg = order !== "default";
+    avg = ["avg", "low"].includes(order);
+  const charges = new Map();
+  for (const item of items) {
+    const id = key === "days" ? item.day : item.id;
+    let a = charges.get(id) || { usd: 0, n: 0, unknown: 0 };
+    for (let k of ["usd", "n", "unknown"]) a[k] += item.price[k];
+    charges.set(id, a);
+  }
+  if (order === "cost")
+    vals = [...vals].sort(
+      ([a], [b]) =>
+        Number(!!charges.get(b).n) - Number(!!charges.get(a).n) ||
+        charges.get(b).usd - charges.get(a).usd,
+    );
   for (const item of items) {
     const id = key === "days" ? item.day : item.id;
     counts.set(id, (counts.get(id) || 0) + item.n);
@@ -113,6 +126,13 @@ function rank(key, vals, total, active, callback, items) {
       btn.append(
         el("small", fmt(n) + " 次 · 共 " + fmt(v) + " tokens · 右侧为总量占比"),
       );
+    btn.append(
+      el(
+        "small",
+        LensPrice.caption(charges.get(k)) + "　·　" + fmt(n) + " 次计量",
+        "rowcost",
+      ),
+    );
     btn.onclick = () => callback(k);
     dest.append(btn);
   }
@@ -196,6 +216,8 @@ function csv() {
     "total",
     "largest_call",
     "mean_per_call",
+    "estimated_usd",
+    "unpriced_calls",
   ];
   const ids = new Map(
     [...new Set(filtered.map((r) => r.id))]
@@ -217,6 +239,8 @@ function csv() {
       r.a[4],
       r.peak,
       r.n ? (r.a[4] / r.n).toFixed(2) : "",
+      r.price.n ? r.price.usd.toFixed(9) : "",
+      r.price.unknown,
     ]),
   ];
   const blob = new Blob(
@@ -230,6 +254,62 @@ function csv() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+function origin(r) {
+  return source.sessions[r.id].source || "Codex";
+}
+function charges(rows) {
+  const bucket = new Map();
+  for (const r of rows) {
+    r.price = LensPrice.total(r.bill);
+    for (const b of r.bill) {
+      const k =
+        origin(r) + " · " + b[0] + "/" + (LensPrice.unit(b) || []).join();
+      if (!bucket.has(k)) bucket.set(k, { b, source: origin(r), items: [] });
+      bucket.get(k).items.push(b);
+    }
+  }
+  const summary = LensPrice.total(rows.flatMap((x) => x.bill)),
+    picked = LensPrice.total(filtered.flatMap((x) => x.bill));
+  $("costTotal").textContent = LensPrice.show(summary);
+  $("coverage").textContent =
+    "时段已估 " +
+    fmt(summary.n) +
+    " 次 · 未定价或异常 " +
+    fmt(summary.unknown) +
+    " 次　|　当前明细 " +
+    LensPrice.caption(picked) +
+    "　·　* 部分金额，非实际账单";
+  const out = $("costList");
+  out.replaceChildren();
+  for (const { b, source: src, items } of bucket.values()) {
+    const unit = LensPrice.unit(b);
+    out.append(
+      el(
+        "p",
+        src +
+          " · " +
+          b[0] +
+          " · " +
+          items.length +
+          " 次 · " +
+          fmt(items.reduce((v, x) => v + x[1] + x[3], 0)) +
+          " tokens · " +
+          LensPrice.show(LensPrice.total(items)) +
+          "　" +
+          (unit
+            ? "每百万 普通 / 缓存读 / 输出 / 短写 / 长写　" + unit.join(" / ")
+            : "请设置价格"),
+      ),
+    );
+  }
+}
+LensPrice.editor(
+  () =>
+    [
+      ...new Set((source?.rows || []).flatMap((x) => x.bill.map((b) => b[0]))),
+    ].sort((a, b) => Number(!!LensPrice.rate(a)) - Number(!!LensPrice.rate(b))),
+  draw,
+);
 function draw() {
   if (!source) return;
   let from = $("start").value,
@@ -237,6 +317,7 @@ function draw() {
     scope = $("scope").value;
   const rows = source.rows.filter(
     (r) =>
+      (!$("harness").value || origin(r) === $("harness").value) &&
       (!from || r.day >= from) &&
       (!to || r.day <= to) &&
       (scope === "all" ||
@@ -248,6 +329,7 @@ function draw() {
     .filter((r) => !session || r.id === session)
     .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
   let metric = {
+    cost: (r) => (r.price.n ? r.price.usd : -Infinity),
     avg: (r) => (r.n ? r.a[4] / r.n : -Infinity),
     low: (r) => (r.n ? -r.a[4] / r.n : -Infinity),
     peak: (r) => r.peak,
@@ -255,6 +337,7 @@ function draw() {
     output: (r) => r.a[2],
     miss: (r) => r.a[0] - r.a[1],
   }[$("sort").value];
+  charges(rows);
   if (metric) filtered.sort((a, b) => metric(b) - metric(a));
   $("export").disabled = !filtered.length;
   $("empty").hidden = !!Object.keys(source.sessions).length;
@@ -407,7 +490,15 @@ async function openRow(t, r) {
         el("pre", m.text),
       );
     }
-    if (!d.messages.length) area.append(el("p", "当前计量记录缺少可见提问。"));
+    if (!d.messages.length)
+      area.append(
+        el(
+          "p",
+          r.meter
+            ? "外部来源仅统计用量，按会话和本机日期汇总。"
+            : "当前计量记录缺少可见提问。",
+        ),
+      );
     else {
       let a = el("a", "打开这轮完整过程 ↗");
       a.href = "/?id=" + r.id + "&i=" + r.i;
@@ -422,13 +513,30 @@ async function openRow(t, r) {
       area.append(scroll);
       if ($("sort").value === "peak") d.events.sort((a, b) => b[5] - a[5]);
       for (let [n, row] of [
-        ["计量时间", "输入", "其中缓存", "输出", "其中推理", "总量"],
-        ...d.events,
+        [
+          "计量时间",
+          "模型",
+          "估算 USD",
+          "输入",
+          "其中缓存",
+          "输出",
+          "其中推理",
+          "总量",
+        ],
+        ...d.events.map((v) => [
+          v[0],
+          v[6][0],
+          LensPrice.money(LensPrice.cost(v[6])),
+          ...v.slice(1, 6),
+        ]),
       ].entries()) {
         let tr = el("tr");
         row.forEach((v, i) =>
           tr.append(
-            el(n ? "td" : "th", n ? (i ? fmt(v) : v.slice(11, 23)) : v),
+            el(
+              n ? "td" : "th",
+              n ? (i ? (i < 3 ? v : fmt(v)) : v.slice(11, 23)) : v,
+            ),
           ),
         );
         table.append(tr);
@@ -452,12 +560,13 @@ function renderRows() {
     s.title = name;
     s.append(
       el("small", "＋ " + r.ts.slice(0, 10) + " " + r.ts.slice(11, 16)),
-      el("span", (r.has ? "" : "[无提问] ") + name),
-      el("small", fmt(r.n) + " 次计量"),
+      el("span", (r.meter ? "" : r.has ? "" : "[无提问] ") + name),
+      el("small", fmt(r.n) + " 次 · " + LensPrice.show(r.price)),
       el(
         "b",
         r.n
           ? {
+              cost: LensPrice.show(r.price),
               avg: "均值 " + mean(r.a[4], r.n),
               low: "均值 " + mean(r.a[4], r.n),
               peak: "峰值 " + fmt(r.peak),
@@ -515,7 +624,9 @@ async function refresh() {
     $("health").textContent =
       "本机 " +
       Object.keys(source.sessions).length +
-      " 个会话文件，重复副本 " +
+      " 个会话，额外来源 " +
+      fmt(source.external || 0) +
+      " 次，重复副本 " +
       source.duplicates +
       " 条，缺少可见提问 " +
       source.unlinked +
@@ -526,6 +637,12 @@ async function refresh() {
       " 条，无法读取 " +
       source.failed +
       " 个文件。";
+    const hs = $("harness"),
+      last = hs.value;
+    hs.replaceChildren(new Option("所有来源", ""));
+    for (let n of new Set(source.rows.map(origin))) hs.add(new Option(n, n));
+    hs.value = last;
+    if (hs.selectedIndex < 0) hs.selectedIndex = 0;
     if (first || (old !== source.today && period !== null)) range(period);
     else draw();
     if (first && source.sessions[originId]) {
@@ -560,6 +677,7 @@ for (let f of ["start", "end"])
       .forEach((b) => b.classList.remove("on"));
     reset();
   };
+$("harness").onchange = reset;
 $("scope").onchange = reset;
 $("find").oninput = draw;
 $("clear").onclick = reset;

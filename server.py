@@ -171,6 +171,7 @@ class Reader:
         self.skipped = 0
         self.last = 0
         self.current = None
+        self.model = "unknown"
 
     def new(self, ts):
         t = dict(
@@ -197,6 +198,9 @@ class Reader:
             return
         k = p.get("type")
         t = self.current
+        if o["type"] == "turn_context":
+            self.model = adapters.label(p.get("model"))
+            return
         if o["type"] == "event_msg":
             if k == "task_started":
                 if t and t["status"] == "进行中":
@@ -215,7 +219,15 @@ class Reader:
                 a = [int(v.get(x) or 0) for x in USAGE]
                 t["usage"] = [x + y for x, y in zip(t["usage"], a)]
                 t["n"] += 1
-                t["events"].append(dict(k="usage", ts=ts, a=a))
+                write = int(v.get("cache_write_input_tokens") or 0)
+                t["events"].append(
+                    dict(
+                        k="usage",
+                        ts=ts,
+                        a=a,
+                        bill=[self.model, a[0], a[1], a[2], write, 0],
+                    )
+                )
                 return
             if t is None:
                 return
@@ -282,7 +294,11 @@ class Reader:
                 e["end"] = ts
 
     def accept(self, b):
-        return b'"event_msg"' in b[:160] or b'"response_item"' in b[:160]
+        return (
+            b'"turn_context"' in b[:160]
+            or b'"event_msg"' in b[:160]
+            or b'"response_item"' in b[:160]
+        )
 
     def refresh(self):
         st = self.path.stat()
@@ -331,6 +347,7 @@ class Reader:
                 q=t["q"][:84],
                 status=t["status"],
                 usage=t["usage"],
+                bill=[e["bill"] for e in t["events"] if e["k"] == "usage"],
                 n=t["n"],
                 calls=t["calls"],
             )
@@ -348,7 +365,9 @@ class Reader:
         )
 
 
-import ledger
+import ledger, adapters
+
+meter = adapters.Meter()
 
 book = ledger.build(Reader, visible, files, catalog)
 reader = None
@@ -404,7 +423,13 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "text/html; charset=utf-8",
                 )
-            if r.path in ("/app.js", "/style.css", "/usage.js", "/usage.css"):
+            if r.path in (
+                "/app.js",
+                "/style.css",
+                "/usage.js",
+                "/usage.css",
+                "/prices.js",
+            ):
                 return self.reply(
                     200,
                     (ROOT / r.path[1:]).read_bytes(),
@@ -420,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             if r.path == "/api/progress":
                 return self.reply(200, book.progress)
             if r.path == "/api/usage":
-                return self.reply(200, book.get())
+                return self.reply(200, meter.merge(book.get()))
             if r.path == "/api/detail":
                 try:
                     index = int(args.get("i", ["-1"])[0])
@@ -428,9 +453,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400)
                 return self.reply(
                     200,
-                    book.detail(
-                        args.get("id", [""])[0], index, args.get("day", [""])[0]
-                    ),
+                    (
+                        meter.detail
+                        if args.get("id", [""])[0].startswith("ext-")
+                        else book.detail
+                    )(args.get("id", [""])[0], index, args.get("day", [""])[0]),
                 )
             with LOCK:
                 if r.path == "/api/catalog":
@@ -464,7 +491,7 @@ def run():
     import contextlib
     import tempfile
 
-    global URL, HOST, HOME, DEMO
+    global URL, HOST, HOME, DEMO, meter
     parser = argparse.ArgumentParser(
         description="Codex Session Lens • local read-only dashboard"
     )
@@ -477,7 +504,28 @@ def run():
     group.add_argument(
         "--demo", action="store_true", help="temporary synthetic sessions only"
     )
+    parser.add_argument(
+        "--claude",
+        type=Path,
+        nargs="?",
+        const=Path.home() / ".claude/projects",
+        help="also meter Claude Code projects (no chat content)",
+    )
+    parser.add_argument(
+        "--events",
+        type=Path,
+        action="append",
+        default=[],
+        help="generic normalized usage JSONL",
+    )
     args = parser.parse_args()
+    if args.demo and (args.claude or args.events):
+        parser.error("demo is isolated")
+    if args.claude and not args.claude.is_dir():
+        parser.error("Claude projects folder not found")
+    if any(not p.is_file() for p in args.events):
+        parser.error("events file not found")
+    meter = adapters.Meter(args.claude, args.events)
     if not 0 <= args.port <= 65535:
         parser.error("port must be between 0 and 65535")
     DEMO = args.demo
@@ -487,6 +535,9 @@ def run():
 
             HOME = Path(ctx.enter_context(tempfile.TemporaryDirectory()))
             demo.generate(HOME)
+            sample = HOME / "sample.jsonl"
+            demo.meter_demo(sample)
+            meter = adapters.Meter(None, [sample])
         else:
             HOME = (
                 Path(args.home or os.getenv("CODEX_HOME") or HOME)
@@ -503,7 +554,7 @@ def run():
         HOST = "127.0.0.1:" + str(srv.server_port)
         URL = "http://" + HOST
         print(
-            "Codex Session Lens 1.0.0",
+            "Codex Session Lens 1.1.0",
             "DEMO" if DEMO else "LOCAL",
             URL + "/usage",
             flush=True,

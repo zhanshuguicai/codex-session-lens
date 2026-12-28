@@ -8,12 +8,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 RUNTIME = "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip"
 SHA = "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
 BASE = f"codex-session-lens-{VERSION}"
-APP = "server.py demo.py ledger.py style.css app.js usage.css usage.js index.html usage.html Start.cmd Demo.cmd README.md AGENTS.md THIRD_PARTY.md docs/dashboard.png docs/timeline.png".split()
-SOURCES = "test_view.py test_ledger.py test_app.py package_release.py .gitignore .gitattributes".split()
+APP = "server.py adapters.py prices.js PRICING.md Multi.cmd examples/usage.jsonl demo.py ledger.py style.css app.js usage.css usage.js index.html usage.html Start.cmd Demo.cmd README.md AGENTS.md THIRD_PARTY.md docs/dashboard.png docs/timeline.png".split()
+SOURCES = "test_meter.py test_prices.js test_view.py test_ledger.py test_app.py package_release.py .gitignore .gitattributes".split()
 
 
 def package(portable):

@@ -30,6 +30,9 @@ def build(Reader, visible, files, catalog):
         def parse(self, o):
             p = o.get("payload", {})
             k = p.get("type") if isinstance(p, dict) else None
+            if o["type"] == "turn_context":
+                super().parse(o)
+                return
             if o["type"] == "session_meta":
                 self.fork = bool(p.get("forked_from_id"))
                 return
@@ -75,6 +78,7 @@ def build(Reader, visible, files, catalog):
                 x in head
                 for x in (
                     b'"session_meta"',
+                    b'"turn_context"',
                     b'"token_count"',
                     b'"task_started"',
                     b'"task_complete"',
@@ -136,7 +140,9 @@ def build(Reader, visible, files, catalog):
                         if t["uid"]:
                             seen.add(sig)
                         e["kept"] = True
-                        grouped[e["local"][:10]].append([e["local"], *e["a"]])
+                        grouped[e["local"][:10]].append(
+                            [e["local"], *e["a"], e["bill"]]
+                        )
                     if not t["events"] and t["messages"]:
                         missing += 1
                         try:
@@ -157,7 +163,8 @@ def build(Reader, visible, files, catalog):
                                 else date(t["messages"][0][1]),
                                 has=bool(t["messages"]),
                                 n=len(values),
-                                peak=max((x[-1] for x in values), default=0),
+                                peak=max((x[5] for x in values), default=0),
+                                bill=[x[6] for x in values],
                                 a=a,
                             )
                         )
@@ -203,7 +210,7 @@ def build(Reader, visible, files, catalog):
                 return dict(
                     messages=messages,
                     events=[
-                        [e["local"], *e["a"]]
+                        [e["local"], *e["a"], e["bill"]]
                         for e in t["events"]
                         if e.get("kept") and e["local"][:10] == day
                     ],

@@ -702,3 +702,77 @@ section {
     margin-left: auto;
   }
 }
+
+#spend {
+  margin: 0 0 22px;
+  padding-block: 15px;
+}
+#spend summary {
+  color: #675193;
+  font-size: 13px;
+  margin-top: 5px;
+}
+#costTotal {
+  color: #21715e;
+  font-size: 23px;
+}
+#costList p {
+  padding: 6px;
+  border-bottom: 1px solid #edeaf5;
+  overflow-wrap: anywhere;
+}
+#rates {
+  color: #30274c;
+  border: 0;
+  border-radius: 20px;
+  padding: 24px;
+  width: min(630px, 94vw);
+  max-height: 90vh;
+}
+#rates::backdrop {
+  background: #1b123b77;
+}
+#rateFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+#rateFields input {
+  width: 100%;
+  display: block;
+}
+#rates p {
+  margin: 12px 0;
+}
+#rates select {
+  max-width: 85%;
+}
+#rateForm button[type="submit"] {
+  background: #58448a;
+  color: white;
+}
+#requests summary {
+  grid-template-columns: 145px minmax(0, 1fr) 165px 150px;
+}
+#harness {
+  margin-left: 0;
+}
+.actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 830px) {
+  #requests summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #requests summary span {
+    grid-row: 2;
+  }
+  #spend .line {
+    flex-wrap: wrap;
+  }
+  .actions button {
+    min-width: 85px;
+    white-space: nowrap;
+  }
+}

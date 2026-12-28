@@ -1,0 +1,1 @@
+{"source":"MyAgent","timestamp":"2026-12-24T14:02:00+08:00","session_id":"alpha","request_id":"r1","model":"gpt-6.3-astra","input_tokens":7000,"cache_read_tokens":3000,"output_tokens":900,"reasoning_tokens":200}

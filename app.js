@@ -133,6 +133,10 @@ function draw() {
     " tokens" +
     (data.missing ? "　·　" + data.missing + " 轮待统计" : "");
   $("body").replaceChildren();
+  $("thread").textContent +=
+    "　·　会话估算 " +
+    LensPrice.caption(LensPrice.total(ts.flatMap((x) => x.bill))) +
+    (t ? "　/　本轮 " + LensPrice.caption(LensPrice.total(ts[pos].bill)) : "");
   $("metrics").replaceChildren();
   $("round").replaceChildren();
   for (let [j, v] of ts.entries())
@@ -183,12 +187,21 @@ function draw() {
         .filter((x) => x.k === "usage")
         .map((x) => [when(x.ts).slice(-8), ...x.a.map(fmt)]),
     );
+    grid(
+      ["模型", "输入 / 缓存读 / 输出 / 短写 / 长写（美元每百万）", "本次估价"],
+      ts[pos].bill.map((b) => [
+        b[0],
+        LensPrice.unit(b)?.join(" / ") || "待定价",
+        LensPrice.money(LensPrice.cost(b)),
+      ]),
+    );
     block("各轮趋势", "按时间从早到晚排列，缺失值以横线表示。");
     grid(
-      ["轮次", ...head.slice(1)],
+      ["轮次", ...head.slice(1), "估价"],
       ts.map((x, i) => [
         "第 " + (i + 1) + " 轮",
         ...x.usage.map((v) => (x.n ? fmt(v) : "—")),
+        LensPrice.show(LensPrice.total(x.bill)),
       ]),
     );
     return;
@@ -303,3 +316,7 @@ catalog();
 setInterval(() => {
   if (auto && !loading && !document.hidden && id) read(-1, true);
 }, 3000);
+window.addEventListener("storage", () => {
+  LensPrice.reload();
+  draw();
+});

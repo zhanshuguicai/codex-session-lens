@@ -61,6 +61,16 @@ def generate(root):
                     dt += timedelta(seconds=2)
 
                 emit("task_started", turn_id=f"{ident}-{day}")
+                file.write(
+                    json.dumps(
+                        dict(
+                            timestamp=dt.isoformat(),
+                            type="turn_context",
+                            payload=dict(model=["gpt-6.3-astra", "gpt-6.2-sol"][j % 2]),
+                        )
+                    )
+                    + "\n"
+                )
                 emit(
                     "message",
                     role="user",
@@ -115,3 +125,25 @@ def generate(root):
                 )
                 emit("task_complete")
     (root / "session_index.jsonl").write_text("\n".join(index), encoding="utf8")
+
+
+def meter_demo(path):
+    with path.open("w", encoding="utf8") as out:
+        for i in range(15):
+            out.write(
+                json.dumps(
+                    dict(
+                        timestamp=(
+                            datetime.now().astimezone() - timedelta(days=i)
+                        ).isoformat(),
+                        source="Example",
+                        model="claude-opus-5-5",
+                        session_id="demo",
+                        request_id=str(i),
+                        input_tokens=45000,
+                        cache_read_tokens=32000,
+                        output_tokens=5000,
+                    )
+                )
+                + "\n"
+            )
