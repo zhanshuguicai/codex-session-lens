@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>会话过程 · Codex Session Lens</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="local" content="__nonce__" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <header>
+        <svg
+          viewBox="0 0 56 60"
+          width="44"
+          height="48"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          aria-hidden="true"
+        >
+          <path
+            d="M28 5 39 28 28 54 17 28Z M28 5V54 M17 28H39 M6 14Q7 36 26 39 M50 14Q49 36 30 39 M3 30Q9 46 25 46 M53 30Q47 46 31 46"
+          />
+          <circle cx="28" cy="28" r="6" fill="currentColor" />
+        </svg>
+        <div>
+          <strong>Session Lens</strong><small>CODEX　/　__mode__</small>
+        </div>
+      </header>
+      <div class="side">
+        <a class="ledger" href="/usage">◫　用量总览　↗</a
+        ><input
+          aria-label="搜索对话"
+          id="query"
+          placeholder="搜索标题或对话 ID"
+        />
+        <div class="flex">
+          <select id="scope" aria-label="会话范围">
+            <option value="active">活动对话</option>
+            <option value="archived">已归档</option>
+            <option value="all">全部对话</option></select
+          ><button id="reload">刷新</button>
+        </div>
+      </div>
+      <div id="sessions"></div>
+      <footer>仅此电脑　·　只读访问</footer>
+    </aside>
+    <main>
+      <div class="flex top">
+        <small id="state">正在读取本机目录</small
+        ><button id="pause">暂停跟随</button>
+      </div>
+      <h1 id="title">选择一段对话</h1>
+      <div class="flex sum">
+        <span id="thread">按轮次汇总</span><button id="help">统计说明</button>
+      </div>
+      <div id="metrics"></div>
+      <section class="chooser">
+        <button id="prev" aria-label="上一轮">←</button
+        ><select id="round" aria-label="对话轮次"></select
+        ><button id="next" aria-label="下一轮">→</button
+        ><button id="newest">最新</button>
+      </section>
+      <nav>
+        <button data-tab="all" class="on">过程</button
+        ><button data-tab="prompt">输入与引用</button
+        ><button data-tab="tool">工具</button
+        ><button data-tab="final">回复</button
+        ><button data-tab="usage">用量</button>
+      </nav>
+      <div id="status" role="status"></div>
+      <div id="body"></div>
+    </main>
+    <dialog id="info">
+      <form method="dialog"><button>关闭</button></form>
+      <h2>读懂这本账</h2>
+      <p>
+        总量取自本机记录的 token_count。相邻相同累计值只计一次，每轮合计各次
+        last_token_usage。输入已经包含缓存，输出已经包含推理。会话总量累加有用户消息的轮次。运行中读数随日志写入更新。
+      </p>
+      <p>
+        同一轮的多条补充消息共用统计。缺失的记录、超大行、旧版格式和历史迁移可能造成偏差。这里的
+        token 与金额、额度百分比各有不同口径。
+      </p>
+      <p>
+        过程显示用户文本、助手公开进度、调用名与可见最终答复。工具返回只说明记录了返回事件。文件名出现在调用中属于线索，无法证明成功读取或影响回答。内部推理、隐藏指令、工具原始载荷和完整网络请求均不展示。
+      </p>
+      <p>
+        数据来自本机 Codex
+        会话文件，页面按需读取所选会话。已遮盖部分常见凭据，仍请当作私人内容。暂停跟随后可手动选轮，恢复时跳至最新。
+      </p>
+    </dialog>
+  </body>
+</html>

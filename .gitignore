@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.jsonl
+.env*
+.venv/
+.ruff_cache/
+runtime/
+dist/
+*.zip
+*.csv
+*.log
+*.sqlite*
+node_modules/
+.DS_Store
+HANDOFF.md
+docs/worklog/

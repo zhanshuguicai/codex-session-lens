@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="local" content="__nonce__" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>用量总览 · Codex Session Lens</title>
+    <link rel="stylesheet" href="/usage.css" />
+    <script defer src="/usage.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <a href="/" id="home">◈　Session Lens</a><span>__mode__</span
+        ><a href="/">会话过程 ↗</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="line heading">
+        <div>
+          <h1>用量总览</h1>
+          <p id="status" role="status">
+            正在按本机日期整理记录，首次读取约需十几秒…
+          </p>
+        </div>
+        <div class="actions">
+          <button id="export" disabled>导出统计 CSV</button
+          ><button id="refresh">刷新 ↻</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div id="presets">
+          <button data-n="1">今天</button><button data-n="-1">昨天</button
+          ><button data-n="7">近 7 天</button
+          ><button data-n="30">近 30 天</button
+          ><button data-n="0" class="on">全部</button>
+        </div>
+        <div class="dates">
+          <input type="date" aria-label="开始日期" id="start" /><span>至</span
+          ><input type="date" aria-label="结束日期" id="end" />
+        </div>
+        <select id="scope" aria-label="会话范围">
+          <option value="all">全部会话</option>
+          <option value="active">活动会话</option>
+          <option value="archived">已归档</option>
+        </select>
+      </div>
+      <div id="empty" hidden>
+        没有找到会话。请检查 CODEX_HOME 是否指向含 sessions 的目录，或运行
+        Demo.cmd 体验合成数据。
+      </div>
+      <div id="cards"></div>
+      <div id="highlight" hidden></div>
+      <section class="heat">
+        <div class="line">
+          <h2>用量日历 <small id="calendarNote"></small></h2>
+          <div id="legend">低　<i></i><i></i><i></i><i></i><i></i>　高</div>
+        </div>
+        <div id="cal"></div>
+      </section>
+      <div class="line compare">
+        <span id="meanHint">均值按每次计量计算</span
+        ><label
+          >排行方式　<select id="ranking" aria-label="排行方式">
+            <option value="default">日期与总量</option>
+            <option value="avg">均值 ↓</option>
+            <option value="low">均值 ↑</option>
+          </select></label
+        >
+      </div>
+      <div class="panels">
+        <section>
+          <div class="line">
+            <h2>每日用量</h2>
+            <small id="dnote">占时段总量</small>
+          </div>
+          <div class="chart" id="chart"></div>
+          <div class="line" id="dlabels"></div>
+          <div class="rank" id="days"></div>
+        </section>
+        <section>
+          <div class="line">
+            <h2>会话占比</h2>
+            <small id="snote"></small>
+          </div>
+          <div id="mix"></div>
+          <input
+            id="find"
+            type="search"
+            placeholder="查找会话标题或 ID"
+            aria-label="查找会话"
+          />
+          <div class="rank" id="shares"></div>
+        </section>
+      </div>
+      <section class="details" id="details">
+        <div class="line">
+          <h2>请求明细</h2>
+          <button id="clear">清除选择</button>
+        </div>
+        <div class="line criteria">
+          <p id="filter"></p>
+          <select id="sort" aria-label="请求排序">
+            <option value="time">最近记录</option>
+            <option value="avg">均值从高到低</option>
+            <option value="low">均值从低到高</option>
+            <option value="peak">单次用量最高</option>
+            <option value="total">当日轮次总量最高</option>
+            <option value="miss">未缓存输入最多</option>
+            <option value="output">输出最多</option>
+          </select>
+        </div>
+        <div id="requests"></div>
+        <div id="pages" class="line">
+          <button id="back">上一页</button><span id="index"></span
+          ><button id="next">下一页</button>
+        </div>
+      </section>
+      <details class="notes">
+        <summary>数据覆盖与统计口径</summary>
+        <p id="health"></p>
+        <p>
+          按本机时区，使用 token_count
+          的写入时间分日。跨午夜的任务会拆成多行，提问可能发生在前一天。每次用量记录取
+          last_token_usage，同一会话相邻累计值相同只算一次。相同轮次标识、序号和用量的历史副本只计一次。缺失用量的提问按发出日期列为待计。
+        </p>
+        <p>
+          左侧日期占比以筛选时段合计为分母，右侧会话占比以选中日或整个时段合计为分母。选择会话可查看该会话的逐日占比。总量包括有用量但缺少可见提问的记录。单窗过程页仅合计有可见提问的轮次，两者可能有差异。
+        </p>
+        <p>
+          导出仅含当前筛选下每轮每日的计量数字、日期及临时会话代号。展开记录后可查看时间和输入文本。输入已含缓存，输出已含推理。这里只汇总当前电脑可读的活动与归档会话。超大或异常行可能跳过，临时无存档会话无法计入。统计值仅供比较用量，不代表账单或订阅额度。
+        </p>
+      </details>
+    </main>
+  </body>
+</html>
